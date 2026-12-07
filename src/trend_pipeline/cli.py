@@ -10,7 +10,7 @@ from rich.console import Console
 from rich.logging import RichHandler
 from rich.table import Table
 
-from trend_pipeline.config import get_settings, load_niche
+from trend_pipeline.config import LANGUAGES, get_settings, load_niche
 from trend_pipeline.generation.llm_client import LLMError
 from trend_pipeline.pipeline import Pipeline
 
@@ -126,12 +126,20 @@ def run(
     ),
     platforms: str = typer.Option("youtube,instagram", "--platforms",
                                   help="Used with --auto-publish."),
+    language: str | None = typer.Option(
+        None, "--language", help="Narration language: en | hinglish (default: niche config)."
+    ),
 ) -> None:
     """Run the pipeline end to end: discover, score, script, render, validate."""
     if dry_run and auto_publish:
         console.print("[red]--dry-run and --auto-publish are mutually exclusive.[/red]")
         raise typer.Exit(2)
+    if language and language not in LANGUAGES:
+        console.print(f"[red]--language must be one of: {', '.join(LANGUAGES)}[/red]")
+        raise typer.Exit(2)
     pipe = _pipeline(niche)
+    if language:
+        pipe.niche = pipe.niche.model_copy(update={"language": language})
     try:
         record = pipe.run(candidate_id=topic_id, auto_publish=auto_publish,
                           platforms=_platforms(platforms))

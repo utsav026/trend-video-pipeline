@@ -28,8 +28,29 @@ Hard rules:
 - Never invent statistics, quotes, dates or numbers. Only use figures present in the source
   material; otherwise speak qualitatively.
 - No medical, legal or financial advice (no "buy/sell", dosages, legal recommendations).
-- Conversational, spoken English. Short sentences. No emojis or hashtags in narration.
+- Conversational and spoken. Short sentences. No emojis or hashtags in narration.
 - Spell numbers the way they should be spoken only if ambiguous; otherwise digits are fine."""
+
+LANGUAGE_RULES = {
+    "en": """Language: English.
+- narration, overlay_text, titles, description and caption in natural spoken English.
+- Leave tts_text empty.""",
+    "hinglish": """Language: Hinglish - the Hindi-English mix Indian tech creators speak
+(e.g. "Aaj ki sabse badi tech news yeh hai ki Waymo ki self-driving cars ab har city mein
+aa rahi hain"). Hindi grammar and everyday Hindi words; keep technical terms, product and
+company names in English.
+- narration: Hinglish in ROMAN script (it becomes the on-screen captions).
+- tts_text (REQUIRED for every scene): exactly the same words in the same order as
+  narration, but write the Hindi words in Devanagari and keep the English words in Latin
+  script, e.g. "आज की सबसे बड़ी tech news यह है कि Waymo की self-driving cars अब हर city में
+  आ रही हैं". It MUST have the same number of words as narration.
+- EVERY spoken sentence is Hinglish, including the hook and the closing call to action.
+  The suggested hook and call to action above are English: TRANSLATE them into Hinglish,
+  never copy them in English. hook = the Hinglish hook sentence that opens scenes[0].
+- overlay_text, youtube_title, youtube_description and instagram_caption: Hinglish in
+  Roman script (e.g. title "Waymo ne 4,500 robotaxis kyun wapas bulaye? #Shorts").
+  Only youtube_tags and search_query stay in English.""",
+}
 
 
 def build_prompt(topic: ScoredTopic, candidate: TrendCandidate | None, niche: NicheConfig) -> str:
@@ -47,6 +68,8 @@ Suggested hook: {topic.target_hook}
 Niche: {niche.name} - {niche.description.strip()}
 Channel: {niche.brand.name}
 Closing call to action to adapt: {niche.cta}
+
+{LANGUAGE_RULES.get(niche.language, LANGUAGE_RULES["en"])}
 
 Requirements:
 - topic_id: "{topic.candidate_id}"
@@ -80,9 +103,19 @@ def postprocess(data: dict, topic: ScoredTopic, niche: NicheConfig) -> dict:
         s["index"] = i
         words = len(str(s.get("narration", "")).split())
         s["estimated_duration_sec"] = round(min(20.0, max(1.0, words / WORDS_PER_SECOND)), 1)
+    if niche.language == "en":
+        for s in scenes:
+            s["tts_text"] = ""
     hook = str(data.get("hook", "")).strip()
-    if scenes and hook and not scenes[0].get("narration", "").strip().startswith(hook[:30]):
-        scenes[0]["narration"] = f"{hook} {scenes[0].get('narration', '')}".strip()
+    first = str(scenes[0].get("narration", "")).strip() if scenes else ""
+    if scenes and hook and not first.startswith(hook[:30]):
+        if scenes[0].get("tts_text"):
+            # Prepending would desync the TTS text; make the hook the spoken opener instead.
+            m = re.match(r".+?[.!?](?=\s|$)", first)
+            opener = m.group(0) if m and len(m.group(0)) >= 10 else first
+            data["hook"] = opener[:150]
+        else:
+            scenes[0]["narration"] = f"{hook} {first}".strip()
     data["full_narration"] = " ".join(str(s.get("narration", "")).strip() for s in scenes)
 
     title = str(data.get("youtube_title", ""))

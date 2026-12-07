@@ -109,3 +109,6 @@ details summary { cursor: pointer; color: var(--muted); }
   .stages { grid-template-columns: repeat(3, 1fr); }
   .topbar { flex-wrap: wrap; }
 }
+
+.lang-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted, #94a3b8); }
+.lang-pick select { padding: 6px 8px; border-radius: 6px; }

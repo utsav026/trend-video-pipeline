@@ -54,8 +54,8 @@ poetry run trend-pipeline --help
 |---|---|---|
 | `GEMINI_API_KEY` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | scoring + scriptwriting (default) |
 | `GROQ_API_KEY` | [console.groq.com/keys](https://console.groq.com/keys) | alternative LLM (`LLM_PROVIDER=groq`) |
-| `PEXELS_API_KEY` | [pexels.com/api](https://www.pexels.com/api/) | B-roll footage |
-| `PIXABAY_API_KEY` | [pixabay.com/api/docs](https://pixabay.com/api/docs/) | optional B-roll fallback |
+| `PEXELS_API_KEY` | [pexels.com/api](https://www.pexels.com/api/) | B-roll footage (new keys currently paused) |
+| `PIXABAY_API_KEY` | [pixabay.com/api/docs](https://pixabay.com/api/docs/) (key shown under "Parameters → key" when logged in) | B-roll footage (works alone too) |
 
 With no Pexels or Pixabay key, every scene is rendered as a graphic card, so the
 pipeline still works. edge-tts (voiceover) needs no key.
@@ -78,6 +78,15 @@ Edit [`config/niche.yaml`](config/niche.yaml), either directly or on the dashboa
 * `scoring.min_total_score`: topics scoring below this are never produced.
 * `brand`: colours (caption highlight, card gradient), font and name badge.
 * `cta`: the closing call to action that the scriptwriter adapts.
+* `language`: `en` (default) or `hinglish`. You can override it for a single run with the
+  **Video language** dropdown on the dashboard, or with `trend-pipeline run --language hinglish`.
+
+**Hinglish** videos are narrated in Hindi-English mix by a Hindi edge-tts voice
+(`EDGE_TTS_VOICE_HINGLISH`, default `hi-IN-MadhurNeural`; for a female voice use
+`hi-IN-SwaraNeural`).
+* On-screen captions, titles and the Instagram caption are in Roman script ("Aaj ki tech news…").
+* The voice reads a Devanagari version of the same words, so the Hindi sounds natural.
+* The word timings are mapped back onto the Roman captions.
 
 ## 4. Usage
 

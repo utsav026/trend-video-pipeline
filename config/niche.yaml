@@ -3,7 +3,7 @@ name: tech
 description: >
   Technology, AI, software, startups and consumer gadgets, explained for a curious
   general audience aged 18-35. Avoid politics, celebrity gossip, medical/legal/financial advice.
-language: en
+language: en              # en | hinglish
 
 keywords:
   - artificial intelligence

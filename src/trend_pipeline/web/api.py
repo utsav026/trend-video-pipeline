@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from trend_pipeline.config import NicheConfig, Settings, load_niche, save_niche
+from trend_pipeline.config import LANGUAGES, Language, NicheConfig, Settings, load_niche, save_niche
 from trend_pipeline.db import Database
 from trend_pipeline.generation.llm_client import LLMError
 from trend_pipeline.models import PipelineStatus, RunRecord
@@ -36,6 +36,7 @@ EDITABLE_STATES = {PipelineStatus.READY_FOR_REVIEW, PipelineStatus.FAILED}
 
 class RunRequest(BaseModel):
     candidate_id: str | None = None
+    language: Language | None = None  # overrides the niche language for this run
 
 
 class PublishRequest(BaseModel):
@@ -153,6 +154,8 @@ def create_app(
                 "cloudflared": shutil.which(settings.cloudflared_bin) is not None,
             },
             "niche": niche().name,
+            "language": niche().language,
+            "languages": list(LANGUAGES),
         }
 
     # ------------------------------------------------------------------ discover
@@ -188,7 +191,10 @@ def create_app(
         settings.runs_dir.mkdir(parents=True, exist_ok=True)
         run_id = new_run_id(settings.runs_dir)
         (settings.runs_dir / run_id).mkdir(parents=True)
-        pipe = factory(settings, niche(), db)
+        n = niche()
+        if req.language:
+            n = n.model_copy(update={"language": req.language})
+        pipe = factory(settings, n, db)
         db.create_run(RunRecord(run_id=run_id, topic_hash="-", topic_title="(selecting topic)",
                                 status=PipelineStatus.DISCOVERED))
         db.update_run(run_id, progress="Queued…")

@@ -52,6 +52,11 @@ class ScoredTopic(BaseModel):
 class Scene(BaseModel):
     index: int = Field(ge=0)
     narration: str = Field(description="Spoken voiceover text for this scene segment")
+    tts_text: str = Field(
+        default="",
+        description="Optional: the same words written for the TTS voice (e.g. Hindi words in "
+        "Devanagari for Hinglish). Empty means narration is spoken as-is.",
+    )
     visual_type: Literal["broll", "graphic_card"]
     search_query: str = Field(description="Query string for stock footage lookup")
     overlay_text: str = Field(description="Text displayed on screen/graphic card")

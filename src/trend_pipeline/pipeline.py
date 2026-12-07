@@ -193,7 +193,7 @@ class Pipeline:
         self.db.update_run(run_id, status=PipelineStatus.SCRIPTED)
 
         self.progress("Synthesising voiceover…")
-        provider = self._tts or tts.make_tts(self.settings)
+        provider = self._tts or tts.make_tts(self.settings, self.niche.language)
         vo = asyncio.run(tts.synthesize_scenes(provider, script.scenes, work))
         captions.write_ass(run_dir / "captions.ass", vo.words,
                            font_name="Montserrat", highlight_color=self.niche.brand.primary_color)

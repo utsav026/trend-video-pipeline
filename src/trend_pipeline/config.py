@@ -12,6 +12,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+# Narration languages. "hinglish" = Hindi-English mix: Roman-script captions/copy,
+# Devanagari+English text sent to a Hindi voice so it sounds natural.
+Language = Literal["en", "hinglish"]
+LANGUAGES: tuple[str, ...] = ("en", "hinglish")
+
 
 class Settings(BaseSettings):
     """Process-wide settings loaded from environment variables / .env."""
@@ -28,6 +33,7 @@ class Settings(BaseSettings):
     # TTS
     tts_provider: Literal["edge", "elevenlabs", "sarvam"] = "edge"
     edge_tts_voice: str = "en-US-ChristopherNeural"
+    edge_tts_voice_hinglish: str = "hi-IN-MadhurNeural"
     elevenlabs_api_key: SecretStr | None = None
     elevenlabs_voice_id: str | None = None
     sarvam_api_key: SecretStr | None = None
@@ -136,7 +142,7 @@ class Music(BaseModel):
 class NicheConfig(BaseModel):
     name: str
     description: str = ""
-    language: str = "en"
+    language: Language = "en"
     keywords: list[str] = Field(default_factory=list)
     sources: Sources = Field(default_factory=Sources)
     scoring: Scoring = Field(default_factory=Scoring)

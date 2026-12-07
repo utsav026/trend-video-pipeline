@@ -195,3 +195,18 @@ def test_niche_settings_roundtrip(client, niche_file):
     assert bad.status_code == 422
     assert client.put("/api/settings/niche", json={"yaml": "a: [unclosed"}).status_code == 422
     assert "name: gadgets" in niche_file.read_text()  # unchanged after bad writes
+
+
+def test_run_language_override_reaches_pipeline(settings, niche_file, published):
+    seen = []
+
+    def factory(s, niche, db):
+        seen.append(niche.language)
+        return FakePipeline(s, niche, db)
+
+    c = TestClient(create_app(settings, niche_file, pipeline_factory=factory, publisher=published))
+    assert c.get("/api/status").json()["languages"] == ["en", "hinglish"]
+    run_id = c.post("/api/runs", json={"language": "hinglish"}).json()["run_id"]
+    wait_for(c, run_id, {"READY_FOR_REVIEW"})
+    assert seen == ["hinglish"]
+    assert c.post("/api/runs", json={"language": "klingon"}).status_code == 422

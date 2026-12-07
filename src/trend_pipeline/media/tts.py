@@ -223,7 +223,7 @@ class SarvamTTS:
         return TTSResult(out_path, distribute_proportionally(text, 0, duration_ms), duration_ms)
 
 
-def make_tts(settings: Settings) -> TTSProvider:
+def make_tts(settings: Settings, language: str = "en") -> TTSProvider:
     if settings.tts_provider == "elevenlabs":
         if not settings.elevenlabs_api_key:
             raise TTSError("ELEVENLABS_API_KEY is not set (TTS_PROVIDER=elevenlabs).")
@@ -232,8 +232,24 @@ def make_tts(settings: Settings) -> TTSProvider:
     if settings.tts_provider == "sarvam":
         if not settings.sarvam_api_key:
             raise TTSError("SARVAM_API_KEY is not set (TTS_PROVIDER=sarvam).")
-        return SarvamTTS(settings.sarvam_api_key.get_secret_value())
+        return SarvamTTS(settings.sarvam_api_key.get_secret_value(),
+                         language="hi-IN" if language == "hinglish" else "en-IN")
+    if language == "hinglish":
+        return EdgeTTS(settings.edge_tts_voice_hinglish)
     return EdgeTTS(settings.edge_tts_voice)
+
+
+def map_timings(spoken: list[WordTiming], display_text: str, duration_ms: int) -> list[WordTiming]:
+    """Carry timings of the spoken words (e.g. Devanagari) over to the display words
+    (Roman Hinglish). 1:1 when word counts match, else spread over the spoken span."""
+    tokens = tokenize(display_text)
+    if len(tokens) == len(spoken):
+        return [w.model_copy(update={"word": t}) for w, t in zip(spoken, tokens, strict=True)]
+    log.warning("TTS text has %d words but caption text %d; spreading timings",
+                len(spoken), len(tokens))
+    start = spoken[0].start_ms if spoken else 0
+    end = spoken[-1].end_ms if spoken else duration_ms
+    return distribute_proportionally(display_text, start, end)
 
 
 # ---------------------------------------------------------------------- per-scene voiceover
@@ -260,7 +276,11 @@ async def synthesize_scenes(
     work_dir.mkdir(parents=True, exist_ok=True)
     parts: list[TTSResult] = []
     for scene in scenes:
-        parts.append(await tts.synthesize(scene.narration, work_dir / f"vo_{scene.index}.mp3"))
+        spoken = scene.tts_text.strip() or scene.narration
+        part = await tts.synthesize(spoken, work_dir / f"vo_{scene.index}.mp3")
+        if spoken != scene.narration:
+            part.words = map_timings(part.words, scene.narration, part.duration_ms)
+        parts.append(part)
 
     words: list[WordTiming] = []
     durations: list[int] = []

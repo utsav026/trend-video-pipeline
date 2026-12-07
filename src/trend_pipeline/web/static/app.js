@@ -64,9 +64,11 @@ async function loadStatus() {
   try {
     const s = await api("/api/status");
     $("#niche-name").textContent = `· ${s.niche}`;
+    const lang = $("#run-language");
+    if (!lang.dataset.touched && s.language) lang.value = s.language;
     const c = s.configured;
     const pills = [
-      ["LLM", c.llm], ["Pexels", c.pexels || c.pixabay], ["FFmpeg", c.ffmpeg],
+      ["LLM", c.llm], ["Stock video", c.pexels || c.pixabay], ["FFmpeg", c.ffmpeg],
       ["YouTube", c.youtube], ["Instagram", c.instagram], ["cloudflared", c.cloudflared || s.staging_provider !== "tunnel"],
     ];
     $("#status-pills").innerHTML = pills.map(([n, ok]) => `<span class="pill ${ok ? "on" : "off"}">${n}</span>`).join("");
@@ -111,11 +113,13 @@ $("#btn-discover").addEventListener("click", (e) => busy(e.currentTarget, async 
   renderTopics(r.topics);
 }));
 
+$("#run-language").addEventListener("change", (e) => { e.currentTarget.dataset.touched = "1"; });
+
 $("#btn-run-best").addEventListener("click", (e) => startRun(null, e.currentTarget));
 
 async function startRun(candidateId, btn) {
   await busy(btn, async () => {
-    const r = await api("/api/runs", { method: "POST", body: { candidate_id: candidateId } });
+    const r = await api("/api/runs", { method: "POST", body: { candidate_id: candidateId, language: $("#run-language").value } });
     toast(`Started ${r.run_id}`);
     followRun(r.run_id);
     show("progress");
