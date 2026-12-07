@@ -147,7 +147,29 @@ def publish(
     platforms: str = typer.Option("youtube,instagram", "--platforms"),
 ) -> None:
     """Publish a previously validated run to social platforms."""
-    console.print("[yellow]publish: not implemented yet[/yellow]")
+    from trend_pipeline.db import Database
+    from trend_pipeline.publish.service import PublishError, publish_run
+
+    settings = get_settings()
+    try:
+        record = publish_run(settings, Database(settings.db_path), run_id,
+                             _platforms(platforms), progress=lambda m: console.log(m))
+    except PublishError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    _print_run(record)
+    if record.status.value != "PUBLISHED":
+        raise typer.Exit(1)
+
+
+@app.command("youtube-auth")
+def youtube_auth() -> None:
+    """Run the one-time YouTube OAuth browser flow and cache the token."""
+    from trend_pipeline.publish.youtube import load_credentials
+
+    s = get_settings()
+    load_credentials(s.youtube_client_secrets_path, s.youtube_token_path, interactive=True)
+    console.print(f"[green]YouTube token saved to {s.youtube_token_path}[/green]")
 
 
 @app.command()
