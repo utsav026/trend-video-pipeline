@@ -39,7 +39,8 @@ with_retry = retry(
 
 def client(**kwargs) -> httpx.Client:
     headers = {"User-Agent": USER_AGENT, **kwargs.pop("headers", {})}
-    return httpx.Client(headers=headers, timeout=TIMEOUT, follow_redirects=True, **kwargs)
+    timeout = kwargs.pop("timeout", TIMEOUT)
+    return httpx.Client(headers=headers, timeout=timeout, follow_redirects=True, **kwargs)
 
 
 def async_client(**kwargs) -> httpx.AsyncClient:

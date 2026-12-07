@@ -117,7 +117,9 @@ _LIMITS = {
 
 def _clamp_scores(data: dict) -> dict:
     """Clamp each sub-score into range and recompute total_score from the parts."""
-    topics = data.get("topics", data if isinstance(data, list) else [])
+    # Models sometimes return a bare list instead of {"topics": [...]}.
+    topics = data if isinstance(data, list) else data.get("topics", [])
+    topics = [t for t in topics if isinstance(t, dict)]
     for t in topics:
         for key, hi in _LIMITS.items():
             try:

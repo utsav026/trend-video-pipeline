@@ -24,6 +24,8 @@ T = TypeVar("T", bound=BaseModel)
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+# Reasoning models can take well over 30 s to score a 25-item batch.
+LLM_TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 
 
 class LLMError(RuntimeError):
@@ -45,7 +47,10 @@ class GeminiClient:
             "contents": [{"role": "user", "parts": [{"text": user}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.7},
         }
-        with client(headers={"x-goog-api-key": self.api_key}) as c:
+        if self.model.startswith("gemini-3"):
+            # Structured scoring/scripting doesn't need deep reasoning; ~2x faster.
+            body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "low"}
+        with client(headers={"x-goog-api-key": self.api_key}, timeout=LLM_TIMEOUT) as c:
             resp = c.post(GEMINI_URL.format(model=self.model), json=body)
             resp.raise_for_status()
         data = resp.json()
@@ -70,7 +75,7 @@ class GroqClient:
             "response_format": {"type": "json_object"},
             "temperature": 0.7,
         }
-        with client(headers={"Authorization": f"Bearer {self.api_key}"}) as c:
+        with client(headers={"Authorization": f"Bearer {self.api_key}"}, timeout=LLM_TIMEOUT) as c:
             resp = c.post(GROQ_URL, json=body)
             resp.raise_for_status()
         try:
@@ -128,12 +133,14 @@ def generate_structured(
             raise LLMError(
                 f"LLM API error {exc.response.status_code}: {exc.response.text[:300]}"
             ) from exc
+        except httpx.TransportError as exc:
+            raise LLMError(f"LLM request failed after retries: {type(exc).__name__}") from exc
         try:
             data = json.loads(extract_json(raw))
             if preprocess:
                 data = preprocess(data)
             return model.model_validate(data)
-        except (json.JSONDecodeError, ValidationError) as exc:
+        except (json.JSONDecodeError, ValidationError, TypeError, AttributeError) as exc:
             last_error = exc
             log.warning("LLM output failed validation (attempt %d): %s", attempt + 1, exc)
             prompt = (

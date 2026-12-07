@@ -227,3 +227,9 @@ def test_score_candidates_repairs_invalid_json(niche):
     scored = scorer.score_candidates(llm, cands, niche)
     assert len(scored) == 1
     assert "previous reply was invalid" in llm.calls[1][1]
+
+
+def test_score_candidates_accepts_bare_list_reply(niche):
+    cands = [make_candidate("Bare list topic")]
+    scored = scorer.score_candidates(FakeLLM([_score_reply(cands)["topics"]]), cands, niche)
+    assert len(scored) == 1 and scored[0].total_score == 80

@@ -35,12 +35,24 @@ class ClipOption:
 
 
 def best_file(files: list[ClipOption]) -> ClipOption | None:
-    """Smallest file that meets 1080x1920, else the largest portrait file >= MIN_W wide."""
+    """Pick the best rendition of one video.
+
+    Preference: smallest portrait file meeting 1080x1920, then the largest portrait file
+    >= MIN_W wide, then (Pixabay has few vertical clips) the largest landscape file >= 1080p,
+    which FFmpeg centre-crops to 9:16.
+    """
     portrait = [f for f in files if f.height > f.width and f.width >= MIN_W]
     full = [f for f in portrait if f.full_hd]
     if full:
         return min(full, key=lambda f: f.width * f.height)
-    return max(portrait, key=lambda f: f.width * f.height, default=None)
+    if portrait:
+        return max(portrait, key=lambda f: f.width * f.height)
+    landscape = [f for f in files if f.width >= f.height and f.height >= 1080]
+    return max(landscape, key=lambda f: f.width * f.height, default=None)
+
+
+def is_portrait(o: ClipOption) -> bool:
+    return o.height > o.width
 
 
 def parse_pexels(payload: dict) -> list[ClipOption]:
@@ -116,8 +128,9 @@ class BrollFetcher:
                 continue
             if options:
                 break
-        # Prefer full-HD, then longer clips (less looping).
-        return sorted(options, key=lambda o: (o.full_hd, o.duration), reverse=True)
+        # Prefer portrait, then full-HD, then longer clips (less looping).
+        return sorted(options, key=lambda o: (is_portrait(o), o.full_hd, o.duration),
+                      reverse=True)
 
     @with_retry
     def _download(self, url: str, dest: Path) -> None:
