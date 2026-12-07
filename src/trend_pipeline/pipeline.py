@@ -153,18 +153,18 @@ class Pipeline:
         run_id = run_id or new_run_id(self.settings.runs_dir)
         run_dir = self.run_dir(run_id)
         run_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            topic, cand = self.pick_topic(candidate_id)
-        except Exception as exc:
-            self.db.create_run(RunRecord(run_id=run_id, topic_hash="-", topic_title="(none)",
-                                         status=PipelineStatus.FAILED, error_message=str(exc)))
-            raise
-
-        self.db.create_run(RunRecord(run_id=run_id, topic_hash=topic.candidate_id,
-                                     topic_title=topic.title, status=PipelineStatus.SCORED))
-        self.db.mark_selected(topic.candidate_id)
+        # Record the run immediately so the dashboard can follow it from the start.
+        # (The dashboard pre-creates it so clients can poll before this thread starts.)
+        if self.db.get_run(run_id) is None:
+            self.db.create_run(RunRecord(run_id=run_id, topic_hash="-",
+                                         topic_title="(selecting topic)",
+                                         status=PipelineStatus.DISCOVERED))
         self._run_id = run_id
         try:
+            topic, cand = self.pick_topic(candidate_id)
+            self.db.update_run(run_id, topic_hash=topic.candidate_id, topic_title=topic.title,
+                               status=PipelineStatus.SCORED)
+            self.db.mark_selected(topic.candidate_id)
             self.produce(run_id, topic, cand)
         except Exception as exc:
             log.exception("Run %s failed", run_id)
@@ -211,7 +211,7 @@ class Pipeline:
             fonts_dir=resolve_asset(self.niche.brand.font).parent,
         )
         cards.render_card(run_dir / "cover.jpg", script.hook, self.niche.brand,
-                          badge=self.niche.brand.name)
+                          badge=self.niche.brand.name, callout_lines=6)
         self.db.update_run(run_id, status=PipelineStatus.RENDERED, video_path=str(video))
 
         self.progress("Validating output with ffprobe…")

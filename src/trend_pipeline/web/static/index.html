@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trend Pipeline</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Trend&nbsp;Pipeline <span id="niche-name" class="muted"></span></div>
+    <nav id="tabs">
+      <button data-view="discover" class="active">Discover</button>
+      <button data-view="progress">Run progress</button>
+      <button data-view="review">Review</button>
+      <button data-view="history">History</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+    <div id="status-pills" class="pills"></div>
+  </header>
+
+  <main>
+    <!-- Discover -->
+    <section id="view-discover" class="view active">
+      <div class="toolbar">
+        <h1>Discover topics</h1>
+        <div class="spacer"></div>
+        <button id="btn-discover" class="primary">Fetch &amp; score trends</button>
+        <button id="btn-run-best">Run best topic</button>
+      </div>
+      <p id="discover-summary" class="muted"></p>
+      <table class="data">
+        <thead><tr><th>#</th><th>Score</th><th>F / V / N / C</th><th>Topic</th><th>Angle</th><th>Source</th><th></th></tr></thead>
+        <tbody id="topics-body"><tr><td colspan="7" class="muted">No scored topics yet. Click “Fetch &amp; score trends”.</td></tr></tbody>
+      </table>
+    </section>
+
+    <!-- Progress -->
+    <section id="view-progress" class="view">
+      <div class="toolbar"><h1>Run progress</h1></div>
+      <div id="progress-card" class="card muted">No run selected. Start one from Discover.</div>
+      <ol id="stage-list" class="stages"></ol>
+    </section>
+
+    <!-- Review -->
+    <section id="view-review" class="view">
+      <div class="toolbar">
+        <h1>Review &amp; approve</h1>
+        <div class="spacer"></div>
+        <select id="review-select"></select>
+      </div>
+      <div id="review-empty" class="card muted">Nothing is waiting for review.</div>
+      <div id="review-body" class="review hidden">
+        <div class="player">
+          <video id="review-video" controls playsinline preload="metadata"></video>
+          <div id="validation" class="validation"></div>
+        </div>
+        <form id="meta-form" class="meta">
+          <div class="run-head"><strong id="review-title"></strong><span id="review-status" class="badge"></span></div>
+          <label>YouTube title <span class="count" data-for="youtube_title" data-max="70"></span>
+            <input name="youtube_title" maxlength="70" required></label>
+          <label>YouTube description
+            <textarea name="youtube_description" rows="5" maxlength="5000"></textarea></label>
+          <label>YouTube tags <span class="muted">(comma separated, max 15)</span>
+            <input name="youtube_tags"></label>
+          <label>Instagram caption <span class="count" data-for="instagram_caption" data-max="2200"></span>
+            <textarea name="instagram_caption" rows="5" maxlength="2200"></textarea></label>
+          <fieldset class="platforms">
+            <label><input type="checkbox" name="pf" value="youtube" checked> YouTube Shorts</label>
+            <label><input type="checkbox" name="pf" value="instagram" checked> Instagram Reels</label>
+          </fieldset>
+          <div class="actions">
+            <button type="button" id="btn-save">Save metadata</button>
+            <div class="spacer"></div>
+            <button type="button" id="btn-reject" class="danger">Reject</button>
+            <button type="button" id="btn-approve" class="primary">Approve &amp; publish</button>
+          </div>
+          <p id="review-msg" class="muted"></p>
+          <details><summary>Script</summary><pre id="review-script"></pre></details>
+        </form>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="view-history" class="view">
+      <div class="toolbar"><h1>History</h1><div class="spacer"></div><button id="btn-refresh-history">Refresh</button></div>
+      <table class="data">
+        <thead><tr><th>Run</th><th>Created</th><th>Topic</th><th>Status</th><th>Links</th><th></th></tr></thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </section>
+
+    <!-- Settings -->
+    <section id="view-settings" class="view">
+      <div class="toolbar">
+        <h1>Niche settings</h1>
+        <div class="spacer"></div>
+        <button id="btn-save-niche" class="primary">Save</button>
+      </div>
+      <p class="muted">Edits <code id="niche-path"></code>. API keys live in <code>.env</code> and are never shown here.</p>
+      <textarea id="niche-yaml" spellcheck="false"></textarea>
+      <p id="niche-msg" class="muted"></p>
+      <h2>Environment</h2>
+      <div id="env-status" class="env"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -176,9 +176,22 @@ def youtube_auth() -> None:
 def serve(
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8000, "--port"),
+    niche: Path = NICHE_OPT,
 ) -> None:
-    """Launch the local review dashboard."""
-    console.print("[yellow]serve: not implemented yet[/yellow]")
+    """Launch the local review dashboard (localhost only)."""
+    import uvicorn
+
+    from trend_pipeline.web.api import create_app
+
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        console.print("[red]The dashboard has no authentication and only binds to localhost.[/red]")
+        raise typer.Exit(2)
+    if not niche.exists():
+        console.print(f"[red]Niche config not found: {niche}[/red]")
+        raise typer.Exit(2)
+    app_ = create_app(get_settings(), niche.resolve())
+    console.print(f"Dashboard: [bold]http://{host}:{port}[/bold]  (Ctrl+C to stop)")
+    uvicorn.run(app_, host=host, port=port, log_level="warning")
 
 
 if __name__ == "__main__":

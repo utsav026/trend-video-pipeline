@@ -76,6 +76,12 @@ def fit_text(draw, text: str, brand: Brand, max_w: int, max_h: int, start: int, 
         size -= 6
 
 
+def _ellipsize(lines: list[str], full_text: str) -> list[str]:
+    if lines and " ".join(lines).split() != full_text.split():
+        lines[-1] = lines[-1].rstrip(" ,.;:") + "…"
+    return lines
+
+
 def first_sentence(text: str, max_words: int = 22) -> str:
     sentence = re.split(r"(?<=[.!?])\s+", text.strip())[0]
     words = sentence.split()
@@ -88,6 +94,7 @@ def render_card(
     brand: Brand,
     secondary: str = "",
     badge: str | None = None,
+    callout_lines: int = 3,
 ) -> Path:
     """Gradient background, accent badge, big central callout, secondary explanation."""
     img = gradient(brand.background_top, brand.background_bottom)
@@ -115,10 +122,12 @@ def render_card(
 
     # Callout: centred in the 520-940 px band.
     callout = callout.strip() or brand.name
-    cfont, clines, clh = fit_text(draw, callout, brand, TEXT_W, 420, start=200, minimum=72,
-                                  max_lines=3)
+    box_h = 420 if callout_lines <= 3 else 620
+    cfont, clines, clh = fit_text(draw, callout, brand, TEXT_W, box_h, start=200, minimum=64,
+                                  max_lines=callout_lines)
+    clines = _ellipsize(clines, callout)
     block_h = len(clines) * clh
-    y = 520 + (420 - block_h) // 2
+    y = 520 + (box_h - block_h) // 2
     for line in clines:
         draw.text((SAFE_LEFT, y), line, font=cfont, fill=(255, 255, 255))
         y += clh
@@ -127,6 +136,7 @@ def render_card(
     if secondary.strip():
         sfont, slines, slh = fit_text(draw, secondary, brand, TEXT_W, 150, start=46, minimum=34,
                                       max_lines=3, weight="SemiBold", spacing=1.3)
+        slines = _ellipsize(slines, secondary)
         y = max(y + 40, 960)
         for line in slines:
             draw.text((SAFE_LEFT, y), line, font=sfont, fill=(203, 213, 225))
