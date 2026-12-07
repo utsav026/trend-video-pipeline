@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # LLM
     llm_provider: Literal["gemini", "groq"] = "gemini"
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.5-flash"
     groq_api_key: SecretStr | None = None
     groq_model: str = "llama-3.3-70b-versatile"
 
