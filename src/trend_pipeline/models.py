@@ -6,7 +6,7 @@ with identical behaviour: ``max_items`` -> ``max_length`` (Pydantic v2) and
 """
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field, HttpUrl
@@ -16,7 +16,7 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class PipelineStatus(str, Enum):
+class PipelineStatus(StrEnum):
     DISCOVERED = "DISCOVERED"
     SCORED = "SCORED"
     SCRIPTED = "SCRIPTED"

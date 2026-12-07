@@ -80,7 +80,7 @@ def _entry_time(entry) -> datetime | None:
 
 def _parse_traffic(value: str) -> float:
     """Google Trends approx_traffic like '200,000+' or '2K+' -> 200000.0 / 2000.0."""
-    m = re.match(r"([\d.,]+)\s*([KMB]?)", (value or "").replace(",", ""), re.I)
+    m = re.match(r"([\d.,]+)\s*([KMB]?)", (value or "").replace(",", ""), re.IGNORECASE)
     if not m:
         return 0.0
     mult = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9}[m.group(2).upper()]

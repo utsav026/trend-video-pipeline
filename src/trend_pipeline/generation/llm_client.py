@@ -92,7 +92,7 @@ def make_client(settings: Settings) -> LLMClient:
 def extract_json(text: str) -> str:
     """Strip markdown fences or prose some models wrap around JSON."""
     text = text.strip()
-    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
     if fence:
         return fence.group(1).strip()
     start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=0)

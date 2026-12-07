@@ -23,7 +23,8 @@ TRENDS_RSS = """<?xml version="1.0" encoding="UTF-8"?>
 NEWS_RSS = """<?xml version="1.0"?><rss version="2.0"><channel>
 <item><title>OpenAI ships new reasoning model - The Verge</title>
 <link>https://news.google.com/rss/articles/abc</link>
-<pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate><description>&lt;a&gt;Story&lt;/a&gt;</description></item>
+<pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate>
+<description>&lt;a&gt;Story&lt;/a&gt;</description></item>
 <item><title>Chip export rules tighten again - Reuters</title>
 <link>https://news.google.com/rss/articles/def</link>
 <pubDate>Mon, 07 Dec 2026 08:00:00 GMT</pubDate></item>

@@ -85,7 +85,8 @@ def postprocess(data: dict, topic: ScoredTopic, niche: NicheConfig) -> dict:
         scenes[0]["narration"] = f"{hook} {scenes[0].get('narration', '')}".strip()
     data["full_narration"] = " ".join(str(s.get("narration", "")).strip() for s in scenes)
 
-    title = re.sub(r"\s*#shorts\b", "", str(data.get("youtube_title", "")), flags=re.I).strip()
+    title = str(data.get("youtube_title", ""))
+    title = re.sub(r"\s*#shorts\b", "", title, flags=re.IGNORECASE).strip()
     data["youtube_title"] = f"{title[:61].rstrip()} #Shorts"
 
     data["youtube_tags"] = [str(t).lstrip("#")[:30] for t in data.get("youtube_tags", [])][:15]

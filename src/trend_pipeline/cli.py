@@ -46,6 +46,30 @@ def _pipeline(niche: Path) -> Pipeline:
     return Pipeline(settings, load_niche(niche), progress=lambda m: console.log(m))
 
 
+def _platforms(value: str) -> list[str]:
+    items = [p.strip().lower() for p in value.split(",") if p.strip()]
+    bad = set(items) - {"youtube", "instagram"}
+    if bad:
+        console.print(f"[red]Unknown platform(s): {', '.join(sorted(bad))}[/red]")
+        raise typer.Exit(2)
+    return items
+
+
+def _print_run(record) -> None:
+    table = Table(show_header=False, title=f"Run {record.run_id}")
+    table.add_row("Status", f"[bold]{record.status.value}[/bold]")
+    table.add_row("Topic", record.topic_title)
+    if record.video_path:
+        table.add_row("Video", record.video_path)
+    if record.youtube_video_id:
+        table.add_row("YouTube", f"https://youtube.com/shorts/{record.youtube_video_id}")
+    if record.instagram_media_id:
+        table.add_row("Instagram media", record.instagram_media_id)
+    if record.error_message:
+        table.add_row("Error", f"[red]{record.error_message}[/red]")
+    console.print(table)
+
+
 @app.command()
 def discover(
     niche: Path = NICHE_OPT,
@@ -97,9 +121,24 @@ def run(
     niche: Path = NICHE_OPT,
     dry_run: bool = typer.Option(False, "--dry-run", help="Stop at READY_FOR_REVIEW."),
     auto_publish: bool = typer.Option(False, "--auto-publish", help="Bypass the staging gate."),
+    topic_id: str | None = typer.Option(
+        None, "--topic-id", help="Use an already-scored candidate instead of discovering."
+    ),
+    platforms: str = typer.Option("youtube,instagram", "--platforms",
+                                  help="Used with --auto-publish."),
 ) -> None:
     """Run the pipeline end to end: discover, score, script, render, validate."""
-    console.print("[yellow]run: not implemented yet[/yellow]")
+    if dry_run and auto_publish:
+        console.print("[red]--dry-run and --auto-publish are mutually exclusive.[/red]")
+        raise typer.Exit(2)
+    pipe = _pipeline(niche)
+    try:
+        record = pipe.run(candidate_id=topic_id, auto_publish=auto_publish,
+                          platforms=_platforms(platforms))
+    except Exception as exc:
+        console.print(f"[red]Run failed:[/red] {exc}")
+        raise typer.Exit(1) from exc
+    _print_run(record)
 
 
 @app.command()

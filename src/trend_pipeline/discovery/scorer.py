@@ -21,12 +21,15 @@ log = logging.getLogger(__name__)
 SIMILARITY_THRESHOLD = 0.85
 
 STOP_WORDS = frozenset(
-    """a an the and or but if of at by for with about against between into through during
-    before after above below to from up down in out on off over under again further then once
-    here there when where why how all any both each few more most other some such no nor not
-    only own same so than too very s t can will just don should now is are was were be been
-    being have has had having do does did doing i me my we our you your he him his she her it
-    its they them their what which who whom this that these those am says say said new""".split()
+    """
+    a an the and or but if of at by for with about against between into through during
+    before after above below to from up down in out on off over under again further then
+    once here there when where why how all any both each few more most other some such
+    no nor not only own same so than too very s t can will just don should now is are
+    was were be been being have has had having do does did doing i me my we our you your
+    he him his she her it its they them their what which who whom this that these those
+    am says say said new
+    """.split()
 )
 
 _NON_ALNUM = re.compile(r"[^a-z0-9\s]")
