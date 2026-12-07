@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Protocol, TypeVar
 
 import httpx
@@ -32,6 +33,63 @@ class LLMError(RuntimeError):
     pass
 
 
+# Free-tier per-minute quotas reset quickly; wait out the server's hint up to this long.
+MAX_QUOTA_WAIT = 65.0
+QUOTA_RETRIES = 2
+
+
+def _gemini_quota_info(resp: httpx.Response) -> tuple[float | None, str]:
+    """Return (retry delay seconds, quota id) from a Gemini 429 body, best effort."""
+    delay, quota = None, ""
+    try:
+        details = resp.json().get("error", {}).get("details", [])
+    except ValueError:
+        details = []
+    for d in details:
+        if not isinstance(d, dict):
+            continue
+        if "retryDelay" in d:
+            m = re.match(r"([\d.]+)s", str(d["retryDelay"]))
+            if m:
+                delay = float(m.group(1))
+        for v in d.get("violations", []) or []:
+            quota = quota or str(v.get("quotaId", ""))
+    if delay is None and resp.headers.get("retry-after", "").isdigit():
+        delay = float(resp.headers["retry-after"])
+    return delay, quota
+
+
+def _quota_message(provider: str, quota: str, delay: float | None) -> str:
+    if "PerDay" in quota:
+        return (
+            f"{provider} daily free-tier quota is used up ({quota}). It resets at midnight "
+            "Pacific time; try again tomorrow, switch GEMINI_MODEL to another model, or set "
+            "LLM_PROVIDER=groq with a GROQ_API_KEY."
+        )
+    wait = f" (server asked to wait {delay:.0f}s)" if delay else ""
+    return (
+        f"{provider} rate limit exceeded{wait}{': ' + quota if quota else ''}. "
+        "Wait a minute and try again."
+    )
+
+
+def post_with_quota_wait(c: httpx.Client, url: str, body: dict, provider: str,
+                         sleep=time.sleep) -> httpx.Response:
+    """POST; on 429 sleep for the server-suggested delay (if short) and retry."""
+    for attempt in range(QUOTA_RETRIES + 1):
+        resp = c.post(url, json=body)
+        if resp.status_code != 429:
+            resp.raise_for_status()
+            return resp
+        delay, quota = _gemini_quota_info(resp)
+        short = delay is not None and delay <= MAX_QUOTA_WAIT and "PerDay" not in quota
+        if not short or attempt == QUOTA_RETRIES:
+            raise LLMError(_quota_message(provider, quota, delay))
+        log.warning("%s rate limited; waiting %.0fs before retrying", provider, delay)
+        sleep(delay + 1)
+    raise AssertionError("unreachable")
+
+
 class LLMClient(Protocol):
     def complete_json(self, system: str, user: str) -> str: ...
 
@@ -51,8 +109,7 @@ class GeminiClient:
             # Structured scoring/scripting doesn't need deep reasoning; ~2x faster.
             body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "low"}
         with client(headers={"x-goog-api-key": self.api_key}, timeout=LLM_TIMEOUT) as c:
-            resp = c.post(GEMINI_URL.format(model=self.model), json=body)
-            resp.raise_for_status()
+            resp = post_with_quota_wait(c, GEMINI_URL.format(model=self.model), body, "Gemini")
         data = resp.json()
         try:
             return "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
@@ -76,8 +133,7 @@ class GroqClient:
             "temperature": 0.7,
         }
         with client(headers={"Authorization": f"Bearer {self.api_key}"}, timeout=LLM_TIMEOUT) as c:
-            resp = c.post(GROQ_URL, json=body)
-            resp.raise_for_status()
+            resp = post_with_quota_wait(c, GROQ_URL, body, "Groq")
         try:
             return resp.json()["choices"][0]["message"]["content"]
         except (KeyError, IndexError) as exc:
