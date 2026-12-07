@@ -1,0 +1,50 @@
+[project]
+name = "trend-pipeline"
+version = "0.1.0"
+description = "Automated trending-topic short-form video pipeline (YouTube Shorts & Instagram Reels)"
+readme = "README.md"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.7",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "httpx>=0.27",
+    "feedparser>=6.0",
+    "pillow>=10.3",
+    "edge-tts>=6.1",
+    "google-api-python-client>=2.130",
+    "google-auth-oauthlib>=1.2",
+    "tenacity>=8.3",
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "rapidfuzz>=3.9",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+r2 = ["boto3>=1.34"]
+
+[project.scripts]
+trend-pipeline = "trend_pipeline.cli:app"
+
+[tool.poetry]
+packages = [{ include = "trend_pipeline", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.2"
+pytest-asyncio = ">=0.23"
+respx = ">=0.21"
+ruff = ">=0.5"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,58 @@
+# Niche configuration: what to look for, where to look, and how the videos look.
+name: tech
+description: >
+  Technology, AI, software, startups and consumer gadgets, explained for a curious
+  general audience aged 18-35. Avoid politics, celebrity gossip, medical/legal/financial advice.
+language: en
+
+keywords:
+  - artificial intelligence
+  - AI
+  - startup
+  - software
+  - smartphone
+  - chip
+  - open source
+  - cybersecurity
+  - robotics
+  - space
+
+sources:
+  google_trends:
+    enabled: true
+    geo: US
+  google_news:
+    enabled: true
+    topics:                       # Google News RSS search queries
+      - artificial intelligence
+      - technology
+    hl: en-US
+    gl: US
+  reddit:
+    enabled: true
+    subreddits:
+      - technology
+      - artificial
+      - gadgets
+    limit: 25
+  hackernews:
+    enabled: true
+    limit: 30
+
+scoring:
+  batch_size: 25
+  min_total_score: 50             # Topics below this are dropped
+
+brand:
+  name: TrendBytes
+  primary_color: "#FACC15"        # Active-word highlight / accent
+  secondary_color: "#38BDF8"
+  background_top: "#0F172A"
+  background_bottom: "#1E293B"
+  font: assets/fonts/Montserrat-Bold.ttf
+
+music:
+  directory: assets/music         # Any .mp3/.m4a/.wav here is used as a looping bed
+  duck_db: -20
+
+cta: "Follow for a daily 45-second breakdown of what's trending in tech."
